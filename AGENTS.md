@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+- `src/lib/menu.ts` owns the static Macneck catalog and currency formatting so every menu view shares the same products and prices.
+- `src/lib/cart.ts` contains pure cart operations and totals; React state owns the current review-only cart because no order is transmitted or persisted.
+- `src/components/menu/` contains the menu-specific product and cart surfaces, separate from the reusable shadcn controls.

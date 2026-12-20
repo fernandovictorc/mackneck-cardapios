@@ -1,0 +1,135 @@
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import type { Cart } from "@/lib/cart";
+import { formatPrice, products } from "@/lib/menu";
+
+interface CartSheetProps {
+  cart: Cart;
+  onQuantityChange: (productId: string, quantity: number) => void;
+  onClear: () => void;
+}
+
+export function CartSheet({ cart, onQuantityChange, onClear }: CartSheetProps) {
+  const lines = products.flatMap((product) => {
+    const quantity = cart[product.id] ?? 0;
+    return quantity > 0 ? [{ product, quantity }] : [];
+  });
+  const total = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+
+  return (
+    <SheetContent className="flex w-full max-w-full flex-col gap-0 border-l-border bg-background p-0 sm:max-w-md">
+      <SheetHeader className="border-b px-6 py-6 pr-14 text-left">
+        <SheetTitle className="font-display text-3xl font-semibold">Seu carrinho</SheetTitle>
+        <SheetDescription>Revise seus itens e ajuste as quantidades.</SheetDescription>
+      </SheetHeader>
+
+      {lines.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-8 py-16 text-center">
+          <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+            <ShoppingBag className="size-7" aria-hidden="true" />
+          </div>
+          <h3 className="font-display text-2xl font-semibold">Seu carrinho está vazio</h3>
+          <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
+            Explore o cardápio e adicione algo gostoso para começar seu resumo.
+          </p>
+          <SheetClose asChild>
+            <Button className="mt-6 rounded-full px-6">Explorar o cardápio</Button>
+          </SheetClose>
+        </div>
+      ) : (
+        <>
+          <ul className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+            {lines.map(({ product, quantity }) => (
+              <li key={product.id} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
+                <img
+                  src={product.image}
+                  alt=""
+                  className="size-20 rounded-2xl object-cover"
+                  loading="lazy"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-bold">{product.name}</h3>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {formatPrice(product.price)} cada
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onQuantityChange(product.id, 0)}
+                      aria-label={`Remover ${product.name}`}
+                      className="-mr-2 -mt-1 shrink-0 text-muted-foreground"
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center rounded-full border bg-card p-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="rounded-full"
+                        onClick={() => onQuantityChange(product.id, quantity - 1)}
+                        aria-label={`Diminuir quantidade de ${product.name}`}
+                      >
+                        <Minus aria-hidden="true" />
+                      </Button>
+                      <span
+                        aria-label={`Quantidade de ${product.name}`}
+                        className="w-7 text-center text-sm font-bold"
+                      >
+                        {quantity}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="rounded-full"
+                        onClick={() => onQuantityChange(product.id, quantity + 1)}
+                        aria-label={`Aumentar quantidade de ${product.name}`}
+                      >
+                        <Plus aria-hidden="true" />
+                      </Button>
+                    </div>
+                    <span className="text-sm font-extrabold">
+                      {formatPrice(product.price * quantity)}
+                    </span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-auto border-t bg-secondary/50 px-6 py-6">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Total do pedido</p>
+                <p className="mt-1 text-xs text-muted-foreground">Resumo para revisão, sem envio.</p>
+              </div>
+              <span className="font-display text-3xl font-semibold">{formatPrice(total)}</span>
+            </div>
+            <SheetClose asChild>
+              <Button className="mt-5 h-12 w-full rounded-full font-bold">Continuar escolhendo</Button>
+            </SheetClose>
+            <Button
+              variant="ghost"
+              onClick={onClear}
+              className="mt-2 w-full rounded-full text-muted-foreground"
+            >
+              Limpar carrinho
+            </Button>
+          </div>
+        </>
+      )}
+    </SheetContent>
+  );
+}
