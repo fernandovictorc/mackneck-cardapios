@@ -30,6 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture
-- `src/lib/menu.ts` owns the static Macneck catalog and currency formatting so every menu view shares the same products and prices.
-- `src/lib/cart.ts` contains pure cart operations and totals; React state owns the current review-only cart because no order is transmitted or persisted.
+- `src/lib/menu.ts` owns shared catalog types and currency formatting; Lovable Cloud products are the sole catalog source to prevent price drift.
+- `src/lib/cart.ts` contains pure cart operations and totals; `storefront.functions.ts` exposes validated server calls, while `storefront.server.ts` scopes private Cloud reads/writes to a server-issued HttpOnly guest capability. Database RPCs lock carts and finalize immutable price snapshots atomically to prevent lost updates and duplicate orders.
 - `src/components/menu/` contains the menu-specific product and cart surfaces, separate from the reusable shadcn controls.

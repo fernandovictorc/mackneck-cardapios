@@ -1,22 +1,21 @@
-import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { ArrowDown, Search, SearchX, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { storefrontQuery } from "@/lib/storefront-query";
+import { updateStorefront } from "@/lib/storefront.functions";
+import type { StorefrontAction } from "@/lib/storefront";
 
 import { CartSheet } from "@/components/menu/CartSheet";
 import { ProductCard } from "@/components/menu/ProductCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import {
-  addToCart,
-  getCartItemCount,
-  getCartTotal,
-  setCartQuantity,
-  type Cart,
-} from "@/lib/cart";
-import { categoryOptions, formatPrice, products, type Product } from "@/lib/menu";
+import { getCartItemCount, getCartTotal } from "@/lib/cart";
+import { categoryOptions, formatPrice, type Product } from "@/lib/menu";
 
 const menuSearchSchema = z.object({
   q: z.string().optional(),
@@ -25,6 +24,17 @@ const menuSearchSchema = z.object({
 
 export const Route = createFileRoute("/")({
   validateSearch: menuSearchSchema,
+  loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery()),
+  errorComponent: () => (
+    <div className="p-8 text-center">
+      <h1 className="font-display text-3xl">Não foi possível carregar o cardápio</h1>
+      <p className="mt-3">Verifique sua conexão e tente novamente.</p>
+      <Button className="mt-4" onClick={() => window.location.reload()}>
+        Tentar novamente
+      </Button>
+    </div>
+  ),
+  notFoundComponent: () => <p className="p-8">Cardápio não encontrado.</p>,
   head: () => ({
     meta: [
       { title: "Macneck | Cardápio digital" },
@@ -45,9 +55,40 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const hydrated = useHydrated();
   const { q = "", categoria = "Todos" } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [cart, setCart] = useState<Cart>({});
+  const { data: state } = useSuspenseQuery(storefrontQuery());
+  const { products, cart } = state;
+  const queryClient = useQueryClient();
+  const update = useServerFn(updateStorefront);
+  const mutation = useMutation({
+    mutationFn: (variables: { data: StorefrontAction }) => update(variables),
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(storefrontQuery().queryKey, data);
+      if (variables.data.action === "add")
+        toast.success("Produto adicionado", {
+          description: "Seu carrinho foi salvo.",
+          action: { label: "Ver carrinho", onClick: () => setCartOpen(true) },
+        });
+      if (variables.data.action === "checkout")
+        toast.success("Pedido salvo com sucesso", {
+          description: "Sem pagamento ou envio externo.",
+        });
+    },
+    onError: (error) => {
+      toast.error(error.message);
+      void queryClient.invalidateQueries({ queryKey: storefrontQuery().queryKey });
+    },
+  });
+  const { mutate, isPending } = mutation;
+  useEffect(() => {
+    if (!state.initialized) mutate({ data: { action: "init" } });
+  }, [state.initialized, mutate]);
+  const busy = isPending || !state.initialized || !hydrated;
+  function changeCart(action: StorefrontAction) {
+    if (!busy) mutate({ data: action });
+  }
   const [cartOpen, setCartOpen] = useState(false);
 
   const activeCategory = categoryOptions.find((option) => option === categoria) ?? "Todos";
@@ -61,7 +102,9 @@ function Index() {
       const matchesCategory = activeCategory === "Todos" || product.category === activeCategory;
       const matchesQuery =
         normalizedQuery.length === 0 ||
-        `${product.name} ${product.description}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery);
+        `${product.name} ${product.description}`
+          .toLocaleLowerCase("pt-BR")
+          .includes(normalizedQuery);
 
       return matchesCategory && matchesQuery;
     });
@@ -100,11 +143,7 @@ function Index() {
   }
 
   function handleAdd(product: Product) {
-    setCart((current) => addToCart(current, product.id));
-    toast.success(`${product.name} foi adicionado`, {
-      description: "Seu carrinho foi atualizado.",
-      action: { label: "Ver carrinho", onClick: () => setCartOpen(true) },
-    });
+    changeCart({ action: "add", productId: product.id, revision: state.revision });
   }
 
   return (
@@ -122,6 +161,7 @@ function Index() {
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
+                  disabled={!hydrated}
                   aria-label={`Carrinho, ${itemCount} ${itemCount === 1 ? "item" : "itens"}`}
                   className="h-11 rounded-full px-4 font-bold sm:px-5"
                 >
@@ -152,7 +192,10 @@ function Index() {
                   Do primeiro smash ao último pedaço de pudim. Escolha seus favoritos e monte seu
                   pedido do seu jeito.
                 </p>
-                <Button asChild className="mt-8 h-12 rounded-full bg-highlight px-6 font-bold text-highlight-foreground hover:bg-highlight/90">
+                <Button
+                  asChild
+                  className="mt-8 h-12 rounded-full bg-highlight px-6 font-bold text-highlight-foreground hover:bg-highlight/90"
+                >
                   <a href="#cardapio">
                     Explorar o cardápio
                     <ArrowDown aria-hidden="true" />
@@ -202,13 +245,16 @@ function Index() {
             <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
               <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Feito para você</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                    Feito para você
+                  </p>
                   <h2 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
                     O cardápio
                   </h2>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {filteredProducts.length} {filteredProducts.length === 1 ? "item encontrado" : "itens encontrados"}
+                  {filteredProducts.length}{" "}
+                  {filteredProducts.length === 1 ? "item encontrado" : "itens encontrados"}
                 </p>
               </div>
 
@@ -252,6 +298,7 @@ function Index() {
                       product={product}
                       quantity={cart[product.id] ?? 0}
                       onAdd={handleAdd}
+                      disabled={busy}
                     />
                   ))}
                 </div>
@@ -283,7 +330,7 @@ function Index() {
         {itemCount > 0 ? (
           <div className="fixed inset-x-4 bottom-4 z-30 sm:hidden">
             <SheetTrigger asChild>
-              <Button className="h-14 w-full rounded-full px-5 shadow-float">
+              <Button disabled={!hydrated} className="h-14 w-full rounded-full px-5 shadow-float">
                 <ShoppingBag aria-hidden="true" />
                 <span className="font-bold">Ver carrinho ({itemCount})</span>
                 <span className="ml-auto font-bold">{formatPrice(cartTotal)}</span>
@@ -294,10 +341,24 @@ function Index() {
 
         <CartSheet
           cart={cart}
+          products={products}
+          orders={state.orders}
+          busy={busy}
+          error={mutation.error?.message ?? null}
+          onRetry={() => mutate({ data: { action: "init" } })}
           onQuantityChange={(productId, quantity) =>
-            setCart((current) => setCartQuantity(current, productId, quantity))
+            changeCart({ action: "set", productId, quantity, revision: state.revision })
           }
-          onClear={() => setCart({})}
+          onClear={() => changeCart({ action: "clear", revision: state.revision })}
+          onCheckout={() => {
+            if (state.cartId)
+              changeCart({
+                action: "checkout",
+                cartId: state.cartId,
+                revision: state.revision,
+                totalCents: Math.round(cartTotal * 100),
+              });
+          }}
         />
       </div>
     </Sheet>

@@ -6,10 +6,11 @@ import { formatPrice, type Product } from "@/lib/menu";
 interface ProductCardProps {
   product: Product;
   quantity: number;
+  disabled?: boolean;
   onAdd: (product: Product) => void;
 }
 
-export function ProductCard({ product, quantity, onAdd }: ProductCardProps) {
+export function ProductCard({ product, quantity, onAdd, disabled }: ProductCardProps) {
   return (
     <article
       aria-labelledby={`product-${product.id}`}
@@ -39,14 +40,23 @@ export function ProductCard({ product, quantity, onAdd }: ProductCardProps) {
         <p className="mb-2 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-muted-foreground">
           {product.category}
         </p>
-        <h3 id={`product-${product.id}`} className="font-display text-2xl font-semibold tracking-tight">
+        <h3
+          id={`product-${product.id}`}
+          className="font-display text-2xl font-semibold tracking-tight"
+        >
           {product.name}
         </h3>
         <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">{product.description}</p>
 
         <div className="mt-6 flex items-center justify-between gap-3">
-          <span className="text-lg font-extrabold tracking-tight">{formatPrice(product.price)}</span>
-          <Button onClick={() => onAdd(product)} className="h-11 rounded-full px-5 font-bold">
+          <span className="text-lg font-extrabold tracking-tight">
+            {formatPrice(product.price)}
+          </span>
+          <Button
+            disabled={disabled}
+            onClick={() => onAdd(product)}
+            className="h-11 rounded-full px-5 font-bold"
+          >
             <Plus aria-hidden="true" />
             Adicionar
           </Button>

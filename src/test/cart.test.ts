@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addToCart, getCartItemCount, getCartTotal, setCartQuantity } from "@/lib/cart";
-import { products } from "@/lib/menu";
+import { products } from "./fixtures/products";
 
 describe("carrinho", () => {
   it("soma uma unidade toda vez que o mesmo produto é adicionado", () => {

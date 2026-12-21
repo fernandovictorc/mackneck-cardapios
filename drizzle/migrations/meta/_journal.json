@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797857558226,
+      "tag": "0000_macneck_persistent_orders",
+      "breakpoints": true
+    }
+  ]
+}

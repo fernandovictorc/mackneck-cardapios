@@ -1,5 +1,6 @@
 # Roadmap
 
-- [ ] Montar o cardápio Macneck com fotos, busca e filtros.
-- [ ] Implementar adição, revisão de quantidades e total no carrinho.
-- [ ] Verificar o uso no celular e no desktop.
+- [x] Ativar Lovable Cloud e criar produtos, carrinhos, pedidos e itens com acesso privado.
+- [x] Ler o catálogo da nuvem e salvar alterações do carrinho.
+- [x] Finalizar pedidos atomicamente com preços registrados e proteção contra duplicação.
+- [ ] Verificar persistência, finalização, isolamento entre navegadores e testes.
