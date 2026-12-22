@@ -108,7 +108,7 @@ function Index() {
 
       return matchesCategory && matchesQuery;
     });
-  }, [activeCategory, q]);
+  }, [activeCategory, q, products]);
 
   function updateQuery(value: string) {
     void navigate({

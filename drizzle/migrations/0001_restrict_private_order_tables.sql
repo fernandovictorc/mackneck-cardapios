@@ -1,0 +1,1 @@
+REVOKE ALL ON public.carts, public.cart_items, public.orders, public.order_items FROM anon, authenticated;
