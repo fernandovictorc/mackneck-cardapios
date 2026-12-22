@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
-import { ArrowDown, Search, SearchX, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, BookOpen, Search, SearchX, ShoppingBag, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -148,11 +148,16 @@ function Index() {
 
   return (
     <Sheet open={cartOpen} onOpenChange={handleCartOpenChange}>
-      <div id="topo" className="min-h-screen bg-background text-foreground">
+      <div id="topo" className="min-h-screen bg-background pb-28 text-foreground sm:pb-0">
         <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
-          <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
-            <a href="#topo" className="font-display text-3xl font-bold tracking-[-0.04em]">
-              macneck<span className="text-primary">.</span>
+          <div className="mx-auto grid h-18 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 sm:flex sm:h-20 sm:justify-between sm:px-8 lg:px-10">
+            <a href="#topo" className="min-w-0">
+              <span className="font-display text-3xl font-bold tracking-[-0.04em]">
+                macneck<span className="text-primary">.</span>
+              </span>
+              <span className="mt-0.5 block text-[0.65rem] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:hidden">
+                Seu próximo favorito
+              </span>
             </a>
             <div className="flex items-center gap-4">
               <span className="hidden text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground sm:block">
@@ -177,89 +182,72 @@ function Index() {
         </header>
 
         <main>
-          <section className="overflow-hidden bg-hero text-hero-foreground">
-            <div className="mx-auto grid max-w-7xl lg:min-h-[35rem] lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-              <div className="px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
-                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-hero-foreground/25 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-hero-foreground/80">
-                  <span className="size-1.5 rounded-full bg-highlight" />
-                  Bem-vindo à Macneck
-                </div>
-                <h1 className="max-w-2xl font-display text-5xl font-semibold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+          <section
+            aria-label="Bem-vindo à Macneck"
+            className="mx-auto max-w-7xl px-4 pt-5 sm:px-8 sm:pt-8 lg:px-10"
+          >
+            <div className="menu-welcome relative isolate grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-3 overflow-hidden rounded-[1.75rem] bg-hero p-5 text-hero-foreground sm:grid-cols-[minmax(0,1fr)_15rem] sm:gap-8 sm:p-8 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12 lg:p-8">
+              <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+                <p className="mb-3 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-highlight sm:text-xs">
+                  À sua escolha. Do seu jeito.
+                </p>
+                <h1 className="font-display text-[1.8rem] font-semibold leading-[1.06] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
                   Comida boa.
-                  <span className="mt-2 block italic text-highlight">Sem complicação.</span>
+                  <span className="mt-1 block italic text-highlight">Sem complicação.</span>
                 </h1>
-                <p className="mt-6 max-w-lg text-base leading-7 text-hero-foreground/75 sm:text-lg">
-                  Do primeiro smash ao último pedaço de pudim. Escolha seus favoritos e monte seu
-                  pedido do seu jeito.
+                <p className="mt-4 hidden max-w-md text-sm leading-6 text-hero-foreground/80 sm:block">
+                  Descubra seus favoritos, monte o carrinho e aproveite cada escolha.
                 </p>
                 <Button
                   asChild
-                  className="mt-8 h-12 rounded-full bg-highlight px-6 font-bold text-highlight-foreground hover:bg-highlight/90"
+                  className="mt-5 h-11 rounded-full bg-highlight px-4 text-xs font-bold text-highlight-foreground hover:bg-highlight/90 sm:px-5 sm:text-sm"
                 >
                   <a href="#cardapio">
                     Explorar o cardápio
-                    <ArrowDown aria-hidden="true" />
+                    <ArrowUpRight aria-hidden="true" />
                   </a>
                 </Button>
               </div>
-
-              <div className="relative px-5 pb-12 sm:px-8 lg:px-0 lg:py-12 lg:pr-10">
-                <div className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-float">
-                  <img
-                    src="/images/brasa-burger.jpg"
-                    alt="Smash da Casa com cheddar e cebola caramelizada"
-                    fetchPriority="high"
-                    decoding="async"
-                    className="aspect-[4/3] h-full w-full object-cover lg:aspect-[5/4]"
-                  />
-                </div>
-                <div className="absolute bottom-5 left-8 rounded-2xl bg-card px-5 py-4 text-card-foreground shadow-float sm:bottom-7 sm:left-12 lg:-left-5 lg:bottom-20">
-                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                    O favorito da casa
-                  </p>
-                  <p className="mt-1 font-display text-xl font-semibold">Smash da Casa</p>
-                </div>
+              <div className="relative lg:col-start-1 lg:row-start-1">
+                <img
+                  src="/images/brasa-burger.jpg"
+                  alt="Smash da Casa com cheddar e cebola caramelizada"
+                  fetchPriority="high"
+                  decoding="async"
+                  width={800}
+                  height={800}
+                  className="aspect-square w-full rounded-[1.25rem] object-cover shadow-float sm:rounded-[1.75rem] lg:aspect-[4/3]"
+                />
+                <span className="absolute -bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-card px-4 py-2 text-xs font-bold text-card-foreground shadow-card sm:block">
+                  O favorito da casa
+                </span>
               </div>
             </div>
+            <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Utensils className="size-3.5" aria-hidden="true" />
+              Escolha, adicione e confira seu pedido.
+            </p>
           </section>
 
-          <section aria-label="Como funciona" className="border-b bg-card">
-            <div className="mx-auto grid max-w-7xl gap-5 px-5 py-7 sm:grid-cols-3 sm:px-8 lg:px-10">
-              {[
-                ["01", "Escolha", "Encontre seus favoritos no cardápio."],
-                ["02", "Adicione", "Monte o carrinho com poucos toques."],
-                ["03", "Revise", "Ajuste as quantidades e confira o total."],
-              ].map(([number, title, description]) => (
-                <div key={number} className="flex items-center gap-4">
-                  <span className="font-display text-2xl italic text-primary">{number}</span>
-                  <div>
-                    <h2 className="text-sm font-extrabold">{title}</h2>
-                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section id="cardapio" className="scroll-mt-24">
-            <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
-              <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <section id="cardapio" className="scroll-mt-20">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12 lg:px-10">
+              <div className="flex items-end justify-between gap-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                    Feito para você
+                    Encontre seu favorito
                   </p>
-                  <h2 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+                  <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                     O cardápio
                   </h2>
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="shrink-0 pb-1 text-[0.65rem] text-muted-foreground sm:text-sm">
                   {filteredProducts.length}{" "}
                   {filteredProducts.length === 1 ? "item encontrado" : "itens encontrados"}
                 </p>
               </div>
 
-              <div className="mt-8 space-y-5">
-                <div className="relative max-w-xl">
+              <div className="sticky top-18 z-20 -mx-4 mt-5 space-y-3 border-b border-border/60 bg-background/95 px-4 py-3 backdrop-blur-xl sm:top-20 sm:-mx-2 sm:mt-6 sm:px-2">
+                <div className="relative w-full sm:max-w-xl">
                   <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
@@ -271,18 +259,21 @@ function Index() {
                     placeholder="O que você quer comer?"
                     aria-label="Buscar no cardápio"
                     suppressHydrationWarning
-                    className="h-13 rounded-full border-border bg-card pl-12 pr-5 shadow-sm"
+                    className="h-12 rounded-2xl border-border bg-card pl-12 pr-5 shadow-xs"
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-2" aria-label="Filtrar por categoria">
+                <div
+                  className="menu-categories flex gap-2 overflow-x-auto pb-1"
+                  aria-label="Filtrar por categoria"
+                >
                   {categoryOptions.map((category) => (
                     <Button
                       key={category}
                       variant={activeCategory === category ? "default" : "outline"}
                       onClick={() => updateCategory(category)}
                       aria-pressed={activeCategory === category}
-                      className="rounded-full px-4 text-xs font-bold sm:px-5"
+                      className="h-11 shrink-0 rounded-full px-4 text-xs font-bold sm:px-5"
                     >
                       {category}
                     </Button>
@@ -291,7 +282,7 @@ function Index() {
               </div>
 
               {filteredProducts.length > 0 ? (
-                <div className="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 lg:grid-cols-3">
                   {filteredProducts.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -327,17 +318,25 @@ function Index() {
           </div>
         </footer>
 
-        {itemCount > 0 ? (
-          <div className="fixed inset-x-4 bottom-4 z-30 sm:hidden">
-            <SheetTrigger asChild>
-              <Button disabled={!hydrated} className="h-14 w-full rounded-full px-5 shadow-float">
-                <ShoppingBag aria-hidden="true" />
-                <span className="font-bold">Ver carrinho ({itemCount})</span>
-                <span className="ml-auto font-bold">{formatPrice(cartTotal)}</span>
-              </Button>
-            </SheetTrigger>
-          </div>
-        ) : null}
+        <nav
+          aria-label="Navegação do cardápio"
+          className="menu-dock fixed inset-x-4 bottom-4 z-30 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[1.5rem] border border-border bg-card/95 p-2 shadow-float backdrop-blur-xl sm:hidden"
+        >
+          <a
+            href="#cardapio"
+            className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-4 text-primary"
+          >
+            <BookOpen className="size-5" aria-hidden="true" />
+            <span className="text-[0.6rem] font-bold">Cardápio</span>
+          </a>
+          <SheetTrigger asChild>
+            <Button disabled={!hydrated} className="h-12 min-w-0 rounded-2xl px-3">
+              <ShoppingBag className="shrink-0" aria-hidden="true" />
+              <span className="truncate text-xs font-bold">Ver carrinho ({itemCount})</span>
+              <span className="ml-auto shrink-0 text-xs font-bold">{formatPrice(cartTotal)}</span>
+            </Button>
+          </SheetTrigger>
+        </nav>
 
         <CartSheet
           cart={cart}

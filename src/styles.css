@@ -160,6 +160,24 @@
   }
 }
 
+/* Surfaces derived only from the existing Macneck palette. */
+.menu-welcome {
+  background-image: radial-gradient(
+    ellipse at top right,
+    color-mix(in oklab, var(--highlight) 14%, transparent),
+    transparent 65%
+  );
+}
+
+.menu-categories {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.menu-dock {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

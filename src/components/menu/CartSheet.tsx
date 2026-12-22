@@ -49,7 +49,7 @@ export function CartSheet({
   const total = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
   return (
-    <SheetContent className="flex w-full max-w-full flex-col gap-0 border-l-border bg-background p-0 sm:max-w-md">
+    <SheetContent className="flex w-full max-w-full flex-col gap-0 overflow-y-auto border-l-border bg-background p-0 sm:max-w-md">
       <SheetHeader className="border-b px-6 py-6 pr-14 text-left">
         <SheetTitle className="font-display text-3xl font-semibold">Seu carrinho</SheetTitle>
         <SheetDescription>Revise seus itens e ajuste as quantidades.</SheetDescription>
@@ -98,7 +98,7 @@ export function CartSheet({
         </div>
       ) : (
         <>
-          <ul className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+          <ul className="min-h-24 flex-1 space-y-5 overflow-y-auto px-6 py-6">
             {lines.map(({ product, quantity }) => (
               <li key={product.id} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
                 <img
@@ -182,7 +182,7 @@ export function CartSheet({
               {busy ? "Salvando…" : "Finalizar e salvar pedido"}
             </Button>
             <SheetClose asChild>
-              <Button className="mt-3 h-12 w-full rounded-full font-bold">
+              <Button variant="outline" className="mt-3 h-12 w-full rounded-full font-bold">
                 Continuar escolhendo
               </Button>
             </SheetClose>
