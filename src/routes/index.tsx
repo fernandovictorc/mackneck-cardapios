@@ -71,6 +71,8 @@ function Index() {
           description: "Seu carrinho foi salvo.",
           action: { label: "Ver carrinho", onClick: () => setCartOpen(true) },
         });
+      if (variables.data.action === "editOrder") toast.success("Pedido atualizado");
+      if (variables.data.action === "removeOrder") toast.success("Pedido removido");
       if (variables.data.action === "checkout")
         toast.success("Pedido salvo com sucesso", {
           description: "Sem pagamento ou envio externo.",
@@ -345,6 +347,14 @@ function Index() {
           busy={busy}
           error={mutation.error?.message ?? null}
           onRetry={() => mutate({ data: { action: "init" } })}
+          onEditOrder={(orderId, revision, items) =>
+            mutation
+              .mutateAsync({ data: { action: "editOrder", orderId, revision, items } })
+              .then(() => undefined)
+          }
+          onRemoveOrder={(orderId, revision) =>
+            changeCart({ action: "removeOrder", orderId, revision })
+          }
           onQuantityChange={(productId, quantity) =>
             changeCart({ action: "set", productId, quantity, revision: state.revision })
           }

@@ -81,9 +81,10 @@ async function snapshot(hash: string | null) {
     initialized: Boolean(hash),
     orders: [] as Array<{
       id: string;
+      revision: number;
       total: number;
       createdAt: string;
-      items: Array<{ name: string; quantity: number; unitPrice: number }>;
+      items: Array<{ id: string; name: string; quantity: number; unitPrice: number }>;
     }>,
   };
   if (!hash) return empty;
@@ -97,8 +98,11 @@ async function snapshot(hash: string | null) {
     .maybeSingle();
   const { data: orders, error: orderError } = await supabaseAdmin
     .from("orders")
-    .select("id,total_cents,created_at,order_items(product_name,quantity,unit_price_cents)")
+    .select(
+      "id,revision,total_cents,created_at,order_items(id,product_name,quantity,unit_price_cents)",
+    )
     .eq("session_hash", hash)
+    .is("removed_at", null)
     .order("created_at", { ascending: false })
     .order("id")
     .limit(10);
@@ -113,9 +117,11 @@ async function snapshot(hash: string | null) {
     revision: cart?.revision ?? 0,
     orders: (orders ?? []).map((o) => ({
       id: o.id,
+      revision: o.revision,
       total: o.total_cents / 100,
       createdAt: o.created_at,
       items: o.order_items.map((i) => ({
+        id: i.id,
         name: i.product_name,
         quantity: i.quantity,
         unitPrice: i.unit_price_cents / 100,
@@ -137,22 +143,38 @@ export async function mutateStorefront(action: StorefrontAction) {
   if (action.action === "init") return snapshot(hash);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const result =
-    action.action === "checkout"
-      ? await supabaseAdmin.rpc("finalize_order", {
+    action.action === "editOrder" || action.action === "removeOrder"
+      ? await supabaseAdmin.rpc("manage_saved_order", {
           p_session_hash: hash,
-          p_cart_id: action.cartId,
+          p_order_id: action.orderId,
           p_revision: action.revision,
-          p_total_cents: action.totalCents,
+          p_action: action.action === "editOrder" ? "edit" : "remove",
+          p_items: action.action === "editOrder" ? action.items : [],
         })
-      : await supabaseAdmin.rpc("change_cart", {
-          p_session_hash: hash,
-          p_action: action.action,
-          p_product_id: action.productId ?? "",
-          p_quantity: action.quantity ?? 0,
-          p_revision: action.revision,
-        });
+      : action.action === "checkout"
+        ? await supabaseAdmin.rpc("finalize_order", {
+            p_session_hash: hash,
+            p_cart_id: action.cartId,
+            p_revision: action.revision,
+            p_total_cents: action.totalCents,
+          })
+        : await supabaseAdmin.rpc("change_cart", {
+            p_session_hash: hash,
+            p_action: action.action,
+            p_product_id: action.productId ?? "",
+            p_quantity: action.quantity ?? 0,
+            p_revision: action.revision,
+          });
   if (result.error) {
     const message = result.error.message;
+    if (message.includes("STALE_ORDER"))
+      throw new Error(
+        "O pedido mudou em outra janela. Cancele a edição e confira os dados atualizados.",
+      );
+    if (message.includes("INVALID_ORDER"))
+      throw new Error("Este pedido não está mais disponível. Atualize a lista.");
+    if (message.includes("EMPTY_ORDER"))
+      throw new Error("Mantenha pelo menos um item ou use Remover pedido.");
     if (message.includes("PRICE_CHANGED"))
       throw new Error("O preço mudou. Confira o total atualizado antes de finalizar.");
     if (message.includes("STALE_CART"))

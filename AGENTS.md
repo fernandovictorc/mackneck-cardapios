@@ -31,5 +31,5 @@ use the editor.
 
 ## Architecture
 - `src/lib/menu.ts` owns shared catalog types and currency formatting; Lovable Cloud products are the sole catalog source to prevent price drift.
-- `src/lib/cart.ts` contains pure cart operations and totals; `storefront.functions.ts` exposes validated server calls, while `storefront.server.ts` scopes private Cloud reads/writes to a server-issued HttpOnly guest capability. Database RPCs lock carts and finalize immutable price snapshots atomically to prevent lost updates and duplicate orders.
+- `src/lib/cart.ts` contains pure cart operations and totals; `storefront.functions.ts` exposes validated server calls, while `storefront.server.ts` scopes private Cloud reads/writes to a server-issued HttpOnly guest capability. Database RPCs lock carts and orders, preserve original unit-price snapshots, and check revisions to prevent lost updates and duplicate orders; removed orders remain private and are excluded from storefront history.
 - `src/components/menu/` contains the menu-specific product and cart surfaces, separate from the reusable shadcn controls.

@@ -1,5 +1,7 @@
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 
+import { SavedOrderCard, type SavedOrder } from "./SavedOrderCard";
+
 import { Button } from "@/components/ui/button";
 import {
   SheetClose,
@@ -14,12 +16,13 @@ import { formatPrice, type Product } from "@/lib/menu";
 interface CartSheetProps {
   cart: Cart;
   products: Product[];
-  orders: Array<{
-    id: string;
-    total: number;
-    createdAt: string;
-    items: Array<{ name: string; quantity: number; unitPrice: number }>;
-  }>;
+  orders: SavedOrder[];
+  onEditOrder: (
+    orderId: string,
+    revision: number,
+    items: Array<{ id: string; quantity: number }>,
+  ) => Promise<void>;
+  onRemoveOrder: (orderId: string, revision: number) => void;
   busy: boolean;
   error: string | null;
   onRetry: () => void;
@@ -32,6 +35,8 @@ export function CartSheet({
   cart,
   products,
   orders,
+  onEditOrder,
+  onRemoveOrder,
   busy,
   error,
   onRetry,
@@ -198,33 +203,20 @@ export function CartSheet({
         </>
       )}
       {orders.length > 0 ? (
-        <section
-          aria-label="Pedidos salvos"
-          className="max-h-72 shrink-0 overflow-y-auto border-t px-6 py-4"
-        >
+        <section aria-label="Pedidos salvos" className="shrink-0 border-t px-4 py-4 sm:px-6">
           <h3 className="font-bold">Pedidos salvos</h3>
           <p className="mt-1 text-xs text-muted-foreground">
             Últimos 10 pedidos deste navegador. Registrados, sem pagamento.
           </p>
           <ul className="mt-3 space-y-4">
             {orders.map((order) => (
-              <li key={order.id} className="rounded-xl border bg-card p-3">
-                <p className="text-sm font-bold">
-                  Pedido #{order.id.slice(0, 8)} · {formatPrice(order.total)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(order.createdAt).toLocaleString("pt-BR", {
-                    timeZone: "America/Sao_Paulo",
-                  })}
-                </p>
-                <ul className="mt-2 text-xs">
-                  {order.items.map((item, index) => (
-                    <li key={index}>
-                      {item.quantity} × {item.name} · {formatPrice(item.unitPrice * item.quantity)}
-                    </li>
-                  ))}
-                </ul>
-              </li>
+              <SavedOrderCard
+                key={order.id}
+                order={order}
+                busy={busy}
+                onEdit={onEditOrder}
+                onRemove={onRemoveOrder}
+              />
             ))}
           </ul>
         </section>

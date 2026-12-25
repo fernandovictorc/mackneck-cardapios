@@ -28,4 +28,28 @@ describe("persistência do carrinho", () => {
       }).success,
     ).toBe(true);
   });
+  it("exige identificação, revisão e pelo menos um item positivo ao editar pedidos", () => {
+    const input = {
+      action: "editOrder",
+      orderId: "00000000-0000-4000-8000-000000000001",
+      revision: 0,
+      items: [{ id: "00000000-0000-4000-8000-000000000002", quantity: 2 }],
+    };
+    expect(storefrontActionSchema.safeParse(input).success).toBe(true);
+    expect(
+      storefrontActionSchema.safeParse({ ...input, items: [{ ...input.items[0], quantity: 0 }] })
+        .success,
+    ).toBe(false);
+    expect(
+      storefrontActionSchema.safeParse({ ...input, items: [{ ...input.items[0], quantity: 1.5 }] })
+        .success,
+    ).toBe(false);
+    expect(
+      storefrontActionSchema.safeParse({ ...input, items: [input.items[0], input.items[0]] })
+        .success,
+    ).toBe(false);
+    expect(
+      storefrontActionSchema.safeParse({ action: "removeOrder", orderId: input.orderId }).success,
+    ).toBe(false);
+  });
 });

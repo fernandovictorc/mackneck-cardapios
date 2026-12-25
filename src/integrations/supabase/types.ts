@@ -127,6 +127,8 @@ export type Database = {
           cart_id: string
           created_at: string
           id: string
+          removed_at: string | null
+          revision: number
           session_hash: string
           status: string
           total_cents: number
@@ -136,6 +138,8 @@ export type Database = {
           cart_id: string
           created_at?: string
           id?: string
+          removed_at?: string | null
+          revision?: number
           session_hash: string
           status?: string
           total_cents: number
@@ -144,6 +148,8 @@ export type Database = {
           cart_id?: string
           created_at?: string
           id?: string
+          removed_at?: string | null
+          revision?: number
           session_hash?: string
           status?: string
           total_cents?: number
@@ -216,6 +222,16 @@ export type Database = {
           p_revision: number
           p_session_hash: string
           p_total_cents: number
+        }
+        Returns: string
+      }
+      manage_saved_order: {
+        Args: {
+          p_action: string
+          p_items?: Json
+          p_order_id: string
+          p_revision: number
+          p_session_hash: string
         }
         Returns: string
       }

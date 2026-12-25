@@ -15,6 +15,13 @@
       "when": 1797970993102,
       "tag": "0001_restrict_private_order_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798171649472,
+      "tag": "0002_manage_saved_orders",
+      "breakpoints": true
     }
   ]
 }
