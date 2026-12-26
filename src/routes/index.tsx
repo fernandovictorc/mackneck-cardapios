@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
-import { ArrowUpRight, BookOpen, Search, SearchX, ShoppingBag, Utensils } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Search,
+  SearchX,
+  ShoppingBag,
+  Utensils,
+  Menu,
+  UserRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { storefrontQuery } from "@/lib/storefront-query";
-import { updateStorefront } from "@/lib/storefront.functions";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { catalogQuery } from "@/lib/storefront-query";
+import { useStorefront } from "@/hooks/use-storefront";
+import { onPlatformBack } from "@/lib/platform";
+import { AccountSheet } from "@/components/menu/AccountSheet";
 import type { StorefrontAction } from "@/lib/storefront";
 
 import { CartSheet } from "@/components/menu/CartSheet";
@@ -24,7 +34,7 @@ const menuSearchSchema = z.object({
 
 export const Route = createFileRoute("/")({
   validateSearch: menuSearchSchema,
-  loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery()),
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery()),
   errorComponent: () => (
     <div className="p-8 text-center">
       <h1 className="font-display text-3xl">Não foi possível carregar o cardápio</h1>
@@ -58,40 +68,40 @@ function Index() {
   const hydrated = useHydrated();
   const { q = "", categoria = "Todos" } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: state } = useSuspenseQuery(storefrontQuery());
-  const { products, cart } = state;
-  const queryClient = useQueryClient();
-  const update = useServerFn(updateStorefront);
-  const mutation = useMutation({
-    mutationFn: (variables: { data: StorefrontAction }) => update(variables),
-    onSuccess: (data, variables) => {
-      queryClient.setQueryData(storefrontQuery().queryKey, data);
-      if (variables.data.action === "add")
+  const { data: products } = useSuspenseQuery(catalogQuery());
+  const state = useStorefront();
+  const { cart } = state;
+  const busy = state.busy || !hydrated;
+  const [cartOpen, setCartOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  async function changeCart(action: StorefrontAction) {
+    if (busy) return;
+    try {
+      await state.change(action);
+      if (action.action === "add")
         toast.success("Produto adicionado", {
-          description: "Seu carrinho foi salvo.",
+          description: state.user ? "Salvo na sua conta." : "Salvo neste navegador.",
           action: { label: "Ver carrinho", onClick: () => setCartOpen(true) },
         });
-      if (variables.data.action === "editOrder") toast.success("Pedido atualizado");
-      if (variables.data.action === "removeOrder") toast.success("Pedido removido");
-      if (variables.data.action === "checkout")
-        toast.success("Pedido salvo com sucesso", {
-          description: "Sem pagamento ou envio externo.",
-        });
-    },
-    onError: (error) => {
-      toast.error(error.message);
-      void queryClient.invalidateQueries({ queryKey: storefrontQuery().queryKey });
-    },
-  });
-  const { mutate, isPending } = mutation;
-  useEffect(() => {
-    if (!state.initialized) mutate({ data: { action: "init" } });
-  }, [state.initialized, mutate]);
-  const busy = isPending || !state.initialized || !hydrated;
-  function changeCart(action: StorefrontAction) {
-    if (!busy) mutate({ data: action });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar.");
+    }
   }
-  const [cartOpen, setCartOpen] = useState(false);
+  useEffect(
+    () =>
+      onPlatformBack(() => {
+        if (accountOpen) {
+          setAccountOpen(false);
+          return true;
+        }
+        if (cartOpen) {
+          setCartOpen(false);
+          return true;
+        }
+        return false;
+      }),
+    [accountOpen, cartOpen],
+  );
 
   const activeCategory = categoryOptions.find((option) => option === categoria) ?? "Todos";
   const itemCount = getCartItemCount(cart);
@@ -145,13 +155,13 @@ function Index() {
   }
 
   function handleAdd(product: Product) {
-    changeCart({ action: "add", productId: product.id, revision: state.revision });
+    void changeCart({ action: "add", productId: product.id, revision: state.revision });
   }
 
   return (
     <Sheet open={cartOpen} onOpenChange={handleCartOpenChange}>
-      <div id="topo" className="min-h-screen bg-background pb-28 text-foreground sm:pb-0">
-        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
+      <div id="topo" className="menu-page min-h-dvh bg-background text-foreground">
+        <header className="menu-header sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
           <div className="mx-auto grid h-18 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 sm:flex sm:h-20 sm:justify-between sm:px-8 lg:px-10">
             <a href="#topo" className="min-w-0">
               <span className="font-display text-3xl font-bold tracking-[-0.04em]">
@@ -165,6 +175,15 @@ function Index() {
               <span className="hidden text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground sm:block">
                 Cardápio digital
               </span>
+              <Button
+                variant="outline"
+                disabled={!hydrated}
+                className="hidden h-11 rounded-full sm:inline-flex"
+                onClick={() => setAccountOpen(true)}
+              >
+                <UserRound aria-hidden="true" />
+                {state.user ? "Minha conta" : "Entrar"}
+              </Button>
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
@@ -322,11 +341,11 @@ function Index() {
 
         <nav
           aria-label="Navegação do cardápio"
-          className="menu-dock fixed inset-x-4 bottom-4 z-30 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[1.5rem] border border-border bg-card/95 p-2 shadow-float backdrop-blur-xl sm:hidden"
+          className="menu-dock fixed inset-x-4 bottom-4 z-30 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-[1.5rem] border border-border bg-card/95 p-2 shadow-float backdrop-blur-xl sm:hidden"
         >
           <a
             href="#cardapio"
-            className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-4 text-primary"
+            className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-2 text-primary"
           >
             <BookOpen className="size-5" aria-hidden="true" />
             <span className="text-[0.6rem] font-bold">Cardápio</span>
@@ -335,9 +354,21 @@ function Index() {
             <Button disabled={!hydrated} className="h-12 min-w-0 rounded-2xl px-3">
               <ShoppingBag className="shrink-0" aria-hidden="true" />
               <span className="truncate text-xs font-bold">Ver carrinho ({itemCount})</span>
-              <span className="ml-auto shrink-0 text-xs font-bold">{formatPrice(cartTotal)}</span>
+              <span className="ml-auto hidden shrink-0 text-xs font-bold min-[380px]:inline">
+                {formatPrice(cartTotal)}
+              </span>
             </Button>
           </SheetTrigger>
+          <Button
+            variant="ghost"
+            disabled={!hydrated}
+            aria-label="Abrir menu da conta"
+            className="h-12 w-12 flex-col gap-1 rounded-xl px-0"
+            onClick={() => setAccountOpen(true)}
+          >
+            <Menu aria-hidden="true" />
+            <span className="text-[0.6rem] font-bold">Menu</span>
+          </Button>
         </nav>
 
         <CartSheet
@@ -345,28 +376,42 @@ function Index() {
           products={products}
           orders={state.orders}
           busy={busy}
-          error={mutation.error?.message ?? null}
-          onRetry={() => mutate({ data: { action: "init" } })}
+          error={state.error}
+          signedIn={Boolean(state.user)}
+          syncing={state.syncing}
+          waitingForSync={state.waitingForSync}
+          onRetry={state.retry}
           onEditOrder={(orderId, revision, items) =>
-            mutation
-              .mutateAsync({ data: { action: "editOrder", orderId, revision, items } })
-              .then(() => undefined)
+            state.change({ action: "editOrder", orderId, revision, items })
           }
           onRemoveOrder={(orderId, revision) =>
-            changeCart({ action: "removeOrder", orderId, revision })
+            void changeCart({ action: "removeOrder", orderId, revision })
           }
           onQuantityChange={(productId, quantity) =>
-            changeCart({ action: "set", productId, quantity, revision: state.revision })
+            void changeCart({ action: "set", productId, quantity, revision: state.revision })
           }
-          onClear={() => changeCart({ action: "clear", revision: state.revision })}
+          onClear={() => void changeCart({ action: "clear", revision: state.revision })}
           onCheckout={() => {
+            if (!state.user) {
+              setCartOpen(false);
+              setAccountOpen(true);
+              return;
+            }
             if (state.cartId)
-              changeCart({
+              void changeCart({
                 action: "checkout",
                 cartId: state.cartId,
                 revision: state.revision,
                 totalCents: Math.round(cartTotal * 100),
               });
+          }}
+        />
+        <AccountSheet
+          open={accountOpen}
+          onOpenChange={setAccountOpen}
+          onOrders={() => {
+            setAccountOpen(false);
+            setCartOpen(true);
           }}
         />
       </div>

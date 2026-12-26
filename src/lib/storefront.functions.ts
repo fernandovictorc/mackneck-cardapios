@@ -10,3 +10,8 @@ export const updateStorefront = createServerFn({ method: "POST" })
     const { mutateStorefront } = await import("./storefront.server");
     return mutateStorefront(data);
   });
+
+export const getCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  const { catalog } = await import("./storefront.server");
+  return catalog();
+});

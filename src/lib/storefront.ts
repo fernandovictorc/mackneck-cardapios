@@ -41,3 +41,19 @@ export const storefrontActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 export type StorefrontAction = z.infer<typeof storefrontActionSchema>;
+
+export const mergeCartSchema = z.object({
+  batchId: z.uuid(),
+  items: z
+    .array(
+      z.object({
+        product_id: z.string().min(1).max(100),
+        quantity: z.number().int().min(1).max(99),
+      }),
+    )
+    .max(200)
+    .refine(
+      (items) => new Set(items.map((item) => item.product_id)).size === items.length,
+      "Itens repetidos",
+    ),
+});

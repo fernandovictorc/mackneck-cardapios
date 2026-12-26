@@ -10,7 +10,7 @@ import type { Product } from "./menu";
 import type { Cart } from "./cart";
 import type { StorefrontAction } from "./storefront";
 
-async function sessionHash(create: boolean) {
+export async function sessionHash(create: boolean) {
   setResponseHeader("Cache-Control", "private, no-store");
   let token = getCookie("macneck-cart");
   if (!token || !/^[a-f0-9]{64}$/.test(token)) {
@@ -31,7 +31,7 @@ async function sessionHash(create: boolean) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function catalog() {
+export async function catalog() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   const client = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -94,6 +94,7 @@ async function snapshot(hash: string | null) {
     .from("carts")
     .select("id,revision,cart_items(product_id,quantity)")
     .eq("session_hash", hash)
+    .is("user_id", null)
     .eq("status", "active")
     .maybeSingle();
   const { data: orders, error: orderError } = await supabaseAdmin
@@ -102,6 +103,7 @@ async function snapshot(hash: string | null) {
       "id,revision,total_cents,created_at,order_items(id,product_name,quantity,unit_price_cents)",
     )
     .eq("session_hash", hash)
+    .is("user_id", null)
     .is("removed_at", null)
     .order("created_at", { ascending: false })
     .order("id")

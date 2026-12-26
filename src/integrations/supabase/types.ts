@@ -56,6 +56,7 @@ export type Database = {
           session_hash: string
           status: string
           updated_at: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -65,6 +66,7 @@ export type Database = {
           session_hash: string
           status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -73,6 +75,7 @@ export type Database = {
           session_hash?: string
           status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -132,6 +135,7 @@ export type Database = {
           session_hash: string
           status: string
           total_cents: number
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -143,6 +147,7 @@ export type Database = {
           session_hash: string
           status?: string
           total_cents: number
+          user_id?: string | null
         }
         Update: {
           cart_id?: string
@@ -153,6 +158,7 @@ export type Database = {
           session_hash?: string
           status?: string
           total_cents?: number
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -206,6 +212,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_storefront: {
+        Args: {
+          p_action: string
+          p_cart_id?: string
+          p_items?: Json
+          p_order_id?: string
+          p_product_id?: string
+          p_quantity?: number
+          p_revision?: number
+          p_total_cents?: number
+        }
+        Returns: string
+      }
       change_cart: {
         Args: {
           p_action: string
@@ -216,6 +235,11 @@ export type Database = {
         }
         Returns: string
       }
+      claim_guest_storefront: {
+        Args: { p_session_hash: string; p_user_id: string }
+        Returns: undefined
+      }
+      ensure_account_cart: { Args: { p_user_id: string }; Returns: string }
       finalize_order: {
         Args: {
           p_cart_id: string
@@ -233,6 +257,10 @@ export type Database = {
           p_revision: number
           p_session_hash: string
         }
+        Returns: string
+      }
+      merge_account_cart: {
+        Args: { p_batch_id: string; p_items: Json }
         Returns: string
       }
     }
